@@ -15,7 +15,10 @@ Assumed Python API (in ``services/map/app/clustering.py``)::
 
 Assumed HTTP API (Feature 24 viewport endpoint, extended by Feature 27)::
 
-    GET {VIEWPORT_PATH}?bbox=min_lon,min_lat,max_lon,max_lat&zoom=<int>
+    GET {VIEWPORT_PATH}?min_lon=<float>&min_lat=<float>&max_lon=<float>&max_lat=<float>&zoom=<int>
+
+The bounding box is sent as four separate query parameters, not a single
+``bbox`` string. Use :func:`viewport_params` to build them.
 """
 
 from __future__ import annotations
@@ -30,8 +33,22 @@ CLUSTER_MAX_ZOOM = 16
 # A cluster must represent at least this many points.
 CLUSTER_MIN_POINTS = 2
 
-VIEWPORT_PATH = "/map/viewport"
+VIEWPORT_PATH = "/v1/viewport"
 DEFAULT_IMPL = "app.clustering:cluster_viewport"
+
+
+def viewport_params(
+    bbox: tuple[float, float, float, float], zoom: int | str
+) -> dict[str, Any]:
+    """Query params for ``GET {VIEWPORT_PATH}`` from an RFC 7946 bbox and zoom."""
+    min_lon, min_lat, max_lon, max_lat = bbox
+    return {
+        "min_lon": min_lon,
+        "min_lat": min_lat,
+        "max_lon": max_lon,
+        "max_lat": max_lat,
+        "zoom": zoom,
+    }
 
 
 def is_cluster(feature: dict[str, Any]) -> bool:

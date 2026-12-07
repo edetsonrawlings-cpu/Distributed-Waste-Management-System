@@ -20,13 +20,15 @@ from cluster_contract import (
     VIEWPORT_PATH,
     assert_valid_response,
     is_cluster,
+    viewport_params,
 )
 from conftest import MAP_SERVICE_DIR
 
 httpx = pytest.importorskip("httpx")
 pytest.importorskip("fastapi")
 
-BBOX = "0.0,0.0,0.1,0.1"
+BBOX = (0.0, 0.0, 0.1, 0.1)
+INVERTED_BBOX = (0.1, 0.1, 0.0, 0.0)
 
 
 @pytest.fixture
@@ -52,7 +54,7 @@ async def client() -> AsyncIterator["httpx.AsyncClient"]:
 async def test_viewport_returns_valid_clustered_geojson(
     client: "httpx.AsyncClient", zoom: int
 ) -> None:
-    resp = await client.get(VIEWPORT_PATH, params={"bbox": BBOX, "zoom": zoom})
+    resp = await client.get(VIEWPORT_PATH, params=viewport_params(BBOX, zoom))
 
     assert resp.status_code == 200
     assert resp.headers["content-type"].startswith(
@@ -69,15 +71,13 @@ async def test_viewport_returns_valid_clustered_geojson(
 async def test_viewport_rejects_invalid_zoom(
     client: "httpx.AsyncClient", zoom: str
 ) -> None:
-    resp = await client.get(VIEWPORT_PATH, params={"bbox": BBOX, "zoom": zoom})
+    resp = await client.get(VIEWPORT_PATH, params=viewport_params(BBOX, zoom))
 
     assert resp.status_code == 422
 
 
 @pytest.mark.anyio
 async def test_viewport_rejects_inverted_bbox(client: "httpx.AsyncClient") -> None:
-    resp = await client.get(
-        VIEWPORT_PATH, params={"bbox": "0.1,0.1,0.0,0.0", "zoom": 10}
-    )
+    resp = await client.get(VIEWPORT_PATH, params=viewport_params(INVERTED_BBOX, 10))
 
     assert resp.status_code == 422
